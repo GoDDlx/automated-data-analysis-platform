@@ -1,0 +1,194 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink-950: #04070e;
+  --color-ink-900: #070c17;
+  --color-ink-850: #0b1220;
+  --color-ink-800: #101a2c;
+  --color-ink-700: #18243a;
+  --color-ink-600: #223149;
+  --color-line: #1e2b42;
+  --color-line-soft: #162234;
+
+  --color-mist-50: #f1f6fd;
+  --color-mist-100: #dfe8f5;
+  --color-mist-200: #c2d0e4;
+  --color-mist-300: #9db0c9;
+  --color-mist-400: #7b8fae;
+  --color-mist-500: #5f7291;
+
+  --color-signal: #2fe0c0;
+  --color-signal-soft: #14b8a6;
+  --color-amber: #f5a524;
+  --color-rose: #ff6b7a;
+  --color-sky: #6ea8fe;
+  --color-lime: #a3e635;
+  --color-violet: #b39ddb;
+
+  --font-display: "Space Grotesk", "Sora", "Segoe UI", sans-serif;
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background-color: #070c17;
+  color: #e8eefb;
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgba(47, 224, 192, 0.28);
+  color: #ffffff;
+}
+
+/* Accessible focus ring across every interactive element */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #2fe0c0;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Scrollbars tuned for a dark console */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #24334d transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: #1f2d45;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: #2c3f5f;
+  background-clip: content-box;
+}
+
+@layer components {
+  .surface {
+    background: linear-gradient(180deg, rgba(18, 27, 44, 0.92) 0%, rgba(10, 16, 28, 0.92) 100%);
+    border: 1px solid var(--color-line);
+    border-radius: 14px;
+  }
+  .surface-flat {
+    background: rgba(10, 16, 28, 0.72);
+    border: 1px solid var(--color-line-soft);
+    border-radius: 12px;
+  }
+  .hairline {
+    border-color: var(--color-line);
+  }
+  .grid-backdrop {
+    background-image:
+      linear-gradient(rgba(46, 68, 105, 0.16) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(46, 68, 105, 0.16) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+  .glow-signal {
+    box-shadow: 0 0 0 1px rgba(47, 224, 192, 0.25), 0 18px 44px -22px rgba(47, 224, 192, 0.55);
+  }
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+  .heading {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+}
+
+@keyframes fade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-rise {
+  animation: fade-rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+.animate-pulse-soft {
+  animation: pulse-soft 1.6s ease-in-out infinite;
+}
+
+@keyframes sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+.animate-sweep {
+  animation: sweep 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ---------- Report printing ---------- */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #10182a !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-sheet {
+    background: #ffffff !important;
+    color: #10182a !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+  .print-sheet * {
+    color: #10182a !important;
+    border-color: #d6dce8 !important;
+    background: transparent !important;
+  }
+  .print-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .print-page-break {
+    break-before: page;
+    page-break-before: always;
+  }
+}
