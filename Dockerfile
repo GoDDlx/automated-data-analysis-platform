@@ -2,10 +2,13 @@ FROM node:22-bookworm-slim
 
 WORKDIR /app
 
-COPY package.json package-lock.json ./
+RUN chown node:node /app
+USER node
+
+COPY --chown=node:node package.json package-lock.json ./
 RUN npm ci
 
-COPY . .
+COPY --chown=node:node . .
 
 ENV NEXT_TELEMETRY_DISABLED=1
 
@@ -13,9 +16,6 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build npm run build
 
 ENV NODE_ENV=production
-
-RUN chown -R node:node /app
-USER node
 
 EXPOSE 3000
 
