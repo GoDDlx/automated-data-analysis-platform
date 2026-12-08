@@ -1,5 +1,6 @@
 .env*
 !.env.example
+!.env.docker.example
 
 node_modules/
 .next/
@@ -10,3 +11,4 @@ coverage/
 *.log
 .DS_Store
 *.tsbuildinfo
+.vercel

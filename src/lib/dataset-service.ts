@@ -15,6 +15,7 @@ import type { TabularData } from "./parsers";
 import type { ColumnProfile, DatasetProfile, Insight } from "./analytics/types";
 import { newId } from "./auth";
 import { ApiError } from "./api";
+import { MAX_STORED_ROWS } from "./upload-limits";
 
 export interface DatasetRecord {
   id: string;
@@ -38,7 +39,7 @@ export interface DatasetRecord {
 }
 
 const ROW_BATCH = 400;
-export const ROW_STORAGE_CAP = 20_000;
+export const ROW_STORAGE_CAP = MAX_STORED_ROWS;
 
 export async function assertDatasetAccess(datasetId: string, user: { id: string; role: string }): Promise<DatasetRecord> {
   const rows = await db.select().from(datasets).where(eq(datasets.id, datasetId)).limit(1);

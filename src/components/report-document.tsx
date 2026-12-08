@@ -329,7 +329,7 @@ export function ReportDocument({ report, authorName }: { report: { id: string; t
         <Section index={9} title="Methodology & limitations" description="Read this before acting on any number in the report.">
           <ul className="space-y-2 text-[12px] leading-relaxed text-mist-300">
             {[
-              "Statistics are computed on the rows stored by the platform (up to 50,000 per upload); if the source file was larger, figures describe that sample, not the whole file.",
+              "Statistics are computed on up to 100,000 profiled rows per upload. Row-level inspection stores up to 50,000 rows, so later operations that read stored rows may use a smaller sample.",
               "Missing cells are excluded pairwise rather than deleted listwise, so different statistics may rest on slightly different row counts (reported as n).",
               "Outliers are reported, never silently removed; the cleaning module creates a new version when a treatment is applied.",
               "Correlation measures linear (Pearson) or monotonic (Spearman) association only, and never establishes causation.",

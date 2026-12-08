@@ -1,5 +1,8 @@
 import { parseDelimited, toRecords, type ParseResult } from "./csv";
 import { openXlsx, readXlsxSheet } from "./xlsx";
+import { MAX_ROWS } from "../upload-limits";
+
+export { MAX_ROWS, MAX_UPLOAD_BYTES } from "../upload-limits";
 
 export interface TabularData {
   headers: string[];
@@ -14,9 +17,6 @@ export interface TabularData {
   sheetNames?: string[];
   blankLines: number;
 }
-
-export const MAX_ROWS = 50_000;
-export const MAX_UPLOAD_BYTES = 12 * 1024 * 1024;
 
 export function detectFileType(fileName: string, buffer?: Buffer): "csv" | "xlsx" {
   const lower = fileName.toLowerCase();

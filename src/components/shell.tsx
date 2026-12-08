@@ -19,7 +19,6 @@ const NAV = [
   { href: "/datasets", label: "Datasets", icon: "layers" as const },
   { href: "/datasets/upload", label: "Upload data", icon: "upload" as const },
   { href: "/reports", label: "Reports", icon: "doc" as const },
-  { href: "/docs", label: "Project docs", icon: "book" as const },
 ];
 
 export function AppShell({ user, children, breadcrumb }: { user: SessionUser; children: ReactNode; breadcrumb?: ReactNode }) {

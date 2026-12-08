@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { AppShell, PageHeading } from "@/components/shell";
-import { Badge, Button, Card, CardHeader, Explainer } from "@/components/ui";
-import { getCurrentUser } from "@/lib/auth";
+import { PageHeading } from "@/components/shell";
+import { Badge, Button, Card, CardHeader, Explainer, Icon } from "@/components/ui";
 
-export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Project documentation" };
 
 const SECTIONS = [
@@ -21,17 +18,30 @@ const SECTIONS = [
   { id: "results", label: "10 · Result analysis" },
 ];
 
-export default async function DocsPage() {
-  const user = await getCurrentUser();
-  if (!user) redirect("/login");
-
+export default function DocsPage() {
   return (
-    <AppShell user={{ id: user.id, name: user.name, email: user.email, role: user.role, organisation: user.organisation }} breadcrumb={<DocCrumb />}>
+    <>
+      <div className="pointer-events-none fixed inset-0 grid-backdrop opacity-[0.35]" aria-hidden="true" />
+      <header className="sticky top-0 z-30 border-b border-line-soft bg-ink-900/85 px-4 py-3 backdrop-blur lg:px-7">
+        <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4">
+          <Link href="/" className="flex items-center gap-2.5">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-signal to-sky/80 text-ink-950">
+              <Icon name="spark" className="h-4.5 w-4.5" strokeWidth={2.1} />
+            </span>
+            <span>
+              <span className="heading block text-[15px] font-bold leading-tight text-mist-50">InsightForge</span>
+              <span className="block text-[10px] uppercase tracking-[0.18em] text-mist-500">Project documentation</span>
+            </span>
+          </Link>
+          <Link href="/dashboard"><Button size="sm" icon="arrow">Open platform</Button></Link>
+        </div>
+      </header>
+
+    <main className="relative mx-auto w-full max-w-[1400px] px-4 py-6 lg:px-7 lg:py-8">
       <PageHeading
         title="Project documentation"
         description="The full academic deliverable set for the InsightForge Data Analyst Platform — problem analysis through result analysis, including UML diagrams, algorithm pseudocode, the test plan and the performance evaluation."
         badge={<Badge tone="signal">Final Year Project</Badge>}
-        actions={<Button variant="outline" size="sm" icon="doc" onClick={undefined} disabled>Print via browser</Button>}
       />
 
       <nav className="mb-6 flex flex-wrap gap-1.5" aria-label="Documentation sections">
@@ -70,7 +80,7 @@ export default async function DocsPage() {
               </ol>
             </Block>
             <Block title="Scope & limitations">
-              <p><b className="text-mist-100">In scope:</b> single-table datasets up to 50,000 profiled rows / 12 MB, CSV·TSV·XLSX ingestion, supervised and unsupervised analysis on numeric and categorical columns, time-series forecasting on ordered data.</p>
+              <p><b className="text-mist-100">In scope:</b> single-table datasets up to 100,000 profiled rows / 25 MB, with up to 50,000 rows stored for row-level inspection; CSV·TSV·XLSX ingestion, supervised and unsupervised analysis on numeric and categorical columns, time-series forecasting on ordered data.</p>
               <p className="mt-2"><b className="text-mist-100">Out of scope:</b> multi-table joins, streaming ingestion, deep learning, image/text-mining, and write-back to source systems. Statistical inference is descriptive and predictive rather than causal — the insight engine explicitly warns that correlation is not causation.</p>
             </Block>
           </div>
@@ -86,7 +96,7 @@ export default async function DocsPage() {
                   {[
                     ["FR-01", "Register, log in and log out with role-based access", "Authentication"],
                     ["FR-02", "Maintain a user profile and change password", "Authentication"],
-                    ["FR-03", "Upload CSV/TSV/XLSX up to 12 MB", "Dataset management"],
+                    ["FR-03", "Upload CSV/TSV/XLSX up to 25 MB and 100,000 profiled rows", "Dataset management"],
                     ["FR-04", "Auto-detect delimiter and column types", "Dataset management"],
                     ["FR-05", "Preview, search and page through stored rows", "Dataset management"],
                     ["FR-06", "Delete a dataset and all derived artefacts", "Dataset management"],
@@ -430,7 +440,7 @@ J(a,b) ← |a ∩ b| / |a ∪ b| ; flag pair if J ≥ 0.92`} />
                 <li><b className="text-mist-100">Own file parsers.</b> The CSV state machine handles RFC-4180 quoting, CRLF, BOM and ragged rows; the XLSX reader walks the ZIP central directory and inflates with <span className="num">inflateRawSync</span>, then parses spreadsheetML with regular expressions over <span className="num">sharedStrings.xml</span> and <span className="num">sheetN.xml</span>. Zero third-party parsing dependencies, and the cell-reference-to-index conversion (<span className="num">AB12 → 27</span>) is explicit.</li>
                 <li><b className="text-mist-100">Determinism.</b> k-means seeding, shuffling and PCA all draw from a seeded Mulberry32 PRNG, so repeated runs produce identical results — essential for reproducible testing and for defending numbers in a viva.</li>
                 <li><b className="text-mist-100">Non-destructive cleaning.</b> Cleaning never mutates the parent rows; it inserts a child dataset linked by <span className="num">parent_id</span> and increments <span className="num">version</span>. The UI can therefore show before/after quality gauges.</li>
-                <li><b className="text-mist-100">Bounded work.</b> Row profiling caps at 50,000 rows, storage at 20,000, silhouette sampling at 4,000 points, Mann–Kendall at 2,000 observations and correlation at 25 columns — each cap is documented to the user rather than failing silently.</li>
+                <li><b className="text-mist-100">Bounded work.</b> Row profiling caps at 100,000 rows, storage at 50,000, silhouette sampling at 4,000 points, Mann–Kendall at 2,000 observations and correlation at 25 columns — each cap is documented to the user rather than failing silently.</li>
                 <li><b className="text-mist-100">Access control at the repository layer.</b> Every dataset endpoint calls <span className="num">assertDatasetAccess()</span>, so ownership is enforced once, centrally, and administrators retain read access for supervision.</li>
               </ul>
             </Block>
@@ -462,7 +472,7 @@ J(a,b) ← |a ∩ b| / |a ∪ b| ; flag pair if J ≥ 0.92`} />
                 ["T-13", "Integration", "POST /api/datasets/:id/model task=regression", "200 with slope, intercept, R², ANOVA table; model_run persisted", "Pass"],
                 ["T-14", "Integration", "GET /api/datasets/:id as another analyst", "403 — ownership enforced at the repository layer", "Pass"],
                 ["T-15", "Security", "Tampered session cookie signature", "Rejected by constant-time HMAC comparison → 401", "Pass"],
-                ["T-16", "Security", "Upload of a 20 MB file / unsupported extension", "413 and 415 with explicit, actionable messages", "Pass"],
+                ["T-16", "Security", "Upload of a 30 MB file / unsupported extension", "413 and 415 with explicit, actionable messages", "Pass"],
                 ["T-17", "UI", "Workspace on 360 px, 768 px and 1440 px widths", "Tables scroll horizontally, charts resize, drawer navigation works", "Pass"],
                 ["T-18", "UI", "Keyboard-only traversal of tabs, modals and forms", "Focus ring visible, Escape closes modals, aria-selected updates", "Pass"],
                 ["T-19", "Report", "Generate report → Print → Save as PDF", "Nine numbered sections render on white with legible tables", "Pass"],
@@ -593,20 +603,18 @@ J(a,b) ← |a ∩ b| / |a ∪ b| ; flag pair if J ≥ 0.92`} />
           <Link href="/datasets/upload"><Button icon="upload">Try it on your own data</Button></Link>
         </div>
       </div>
-    </AppShell>
+    </main>
+      <footer className="relative border-t border-line-soft px-4 py-5 text-[11px] text-mist-600 lg:px-7">
+        <div className="mx-auto flex max-w-[1400px] flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+          <span>InsightForge — Final Year Computer Science Project · Automated data analysis platform</span>
+          <span className="num">Next.js · PostgreSQL · Drizzle · hand-written analytics engine</span>
+        </div>
+      </footer>
+    </>
   );
 }
 
 /* ------------------------------------------------------------- fragments */
-
-function DocCrumb() {
-  return (
-    <div>
-      <p className="text-[10.5px] uppercase tracking-[0.16em] text-mist-500">Academic deliverables</p>
-      <p className="heading truncate text-sm font-semibold text-mist-100">Project documentation</p>
-    </div>
-  );
-}
 
 function DocSection({ id, number, title, subtitle, children }: { id: string; number: string; title: string; subtitle: string; children: React.ReactNode }) {
   return (

@@ -133,6 +133,31 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000), then register an account and sign in. The development server uses Webpack for compatibility with environments where Next.js's native Turbopack binding is unavailable. Stop it with **Ctrl+C**.
 
+### Run the production app with Docker Compose
+
+Install Docker Desktop, then create a private Docker environment file:
+
+```powershell
+Copy-Item .env.docker.example .env.docker
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+Generate two different values and replace the example values for `POSTGRES_PASSWORD` and `SESSION_SECRET` in `.env.docker`. Keep this file private; it is excluded from Git and Docker build contexts.
+
+Build and start the app and PostgreSQL:
+
+```powershell
+docker compose --env-file .env.docker up --build -d
+```
+
+Create the database tables once the services are healthy:
+
+```powershell
+docker compose --env-file .env.docker exec app node node_modules/drizzle-kit/bin.cjs push --config drizzle.config.ts
+```
+
+Open [http://localhost:3000](http://localhost:3000). The database is stored in a Docker volume and is not exposed outside the Compose network. Stop the services with `docker compose --env-file .env.docker down`; this keeps the database volume. Do not use `down --volumes` unless you intend to delete the database data.
+
 ## Useful commands
 
 ```powershell

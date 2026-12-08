@@ -72,7 +72,7 @@ export const POST = handle(async (request: Request) => {
           }
         : null,
       sheetNames: data.sheetNames ?? [],
-      truncated: data.truncated,
+      truncated: dataset.truncated,
       totalDataRows: data.totalDataRows,
     },
     { status: 201 },

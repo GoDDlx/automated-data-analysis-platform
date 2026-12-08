@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, formatBytes, shortNumber, timeAgo } from "@/lib/client";
+import { MAX_ROWS, MAX_STORED_ROWS, MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
 import { AppShell, PageHeading, type SessionUser } from "@/components/shell";
 import { Alert, Badge, Button, Card, CardHeader, EmptyState, Explainer, Field, Icon, Input, Modal, ProgressBar, Select, Skeleton, Stat, Textarea, cn, severityTone, useToast } from "@/components/ui";
 
@@ -300,8 +301,8 @@ export function UploadView({ user }: { user: SessionUser }) {
       setError(`“${candidate.name}” is not supported. Upload ${allowed.join(", ")}.`);
       return;
     }
-    if (candidate.size > 12 * 1024 * 1024) {
-      setError(`“${candidate.name}” is ${(candidate.size / 1024 / 1024).toFixed(1)} MB — the limit is 12 MB.`);
+    if (candidate.size > MAX_UPLOAD_BYTES) {
+      setError(`“${candidate.name}” is ${(candidate.size / 1024 / 1024).toFixed(1)} MB — the limit is ${MAX_UPLOAD_BYTES / 1024 / 1024} MB.`);
       return;
     }
     setError(null);
@@ -354,7 +355,7 @@ export function UploadView({ user }: { user: SessionUser }) {
 
       <div className="grid gap-5 lg:grid-cols-[1.35fr_1fr]">
         <Card>
-          <CardHeader icon="upload" title="Source file" subtitle="Maximum 12 MB · up to 50,000 rows profiled, 20,000 stored for row-level inspection." />
+          <CardHeader icon="upload" title="Source file" subtitle={`Maximum ${MAX_UPLOAD_BYTES / 1024 / 1024} MB · up to ${MAX_ROWS.toLocaleString()} rows profiled, ${MAX_STORED_ROWS.toLocaleString()} stored for row-level inspection.`} />
           <div className="space-y-4 p-5">
             <div
               onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
@@ -450,7 +451,7 @@ export function UploadView({ user }: { user: SessionUser }) {
                     </div>
                   </div>
                 ) : null}
-                {result.truncated ? <Alert tone="amber" title="Row cap reached">The file has more rows than the platform profiles in one pass. The first 50,000 rows were analysed; statistics are computed on that sample.</Alert> : null}
+                {result.truncated ? <Alert tone="amber" title="Dataset size cap reached">{`Up to ${MAX_ROWS.toLocaleString()} rows are profiled and ${MAX_STORED_ROWS.toLocaleString()} are stored for row-level inspection. Rows beyond those limits are not retained.`}</Alert> : null}
                 <div className="flex flex-wrap gap-2">
                   <Button icon="arrow" onClick={() => router.push(`/datasets/${result.dataset.id}`)}>Open workspace</Button>
                   <Button variant="ghost" icon="plus" onClick={() => { setResult(null); setFile(null); setName(""); setDescription(""); }}>Upload another</Button>
