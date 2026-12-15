@@ -39,6 +39,7 @@ This project uses **PostgreSQL**. The Drizzle schema in `src/db/schema.ts` is th
 | Table | What it stores |
 | --- | --- |
 | `users` | User accounts, password hashes and salts, roles, profile information, and login timestamps. |
+| `session_revocations` | Server-side revocation records for logged-out sessions; expired records are pruned during logout. |
 | `datasets` | Dataset metadata, ownership, file details, row/column counts, status, and version information. |
 | `dataset_columns` | Column names, positions, detected types, missing/unique counts, and profile information. |
 | `dataset_rows` | Dataset row values as JSONB, along with their row indexes. |
@@ -168,7 +169,9 @@ npm run build     # Create a production build
 npm run start     # Serve a production build
 ```
 
-For production, set `DATABASE_URL` and a strong, unique `SESSION_SECRET` in the hosting environment. Create the PostgreSQL database and apply the Drizzle schema before starting the application. Do not use the example secret in production.
+For production, set `DATABASE_URL` and a strong, unique `SESSION_SECRET` of at least 32 characters in the hosting environment. The app refuses to create or validate sessions in production if the secret is missing or too short. Create the PostgreSQL database and apply the Drizzle schema before starting the application. Do not use the example secret in production.
+
+When deploying schema changes to an existing database, apply the current Drizzle schema before starting the updated app. Logout revokes the current session on the server as well as clearing its HttpOnly cookie; tokens issued before server-side revocation was added must be reissued by signing in again.
 
 ## Project layout
 

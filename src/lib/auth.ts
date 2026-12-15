@@ -1,8 +1,8 @@
 import { createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { db } from "@/db";
-import { users } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { sessionRevocations, users } from "@/db/schema";
+import { eq, lte } from "drizzle-orm";
 
 /**
  * Authentication primitives.
@@ -20,7 +20,10 @@ const KEY_LENGTH = 64;
 
 function secret(): string {
   const configured = process.env.SESSION_SECRET;
-  if (configured && configured.length >= 16) return configured;
+  if (configured && configured.length >= 32) return configured;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("SESSION_SECRET must be configured with at least 32 characters in production.");
+  }
   // Deterministic fallback keeps local development usable without a secret.
   return "insightforge-development-fallback-secret-change-me";
 }
@@ -52,6 +55,7 @@ export interface SessionPayload {
   email: string;
   role: string;
   name: string;
+  jti: string;
   iat: number;
   exp: number;
 }
@@ -70,7 +74,7 @@ function sign(data: string): string {
 
 export function createSessionToken(user: { id: string; email: string; role: string; name: string }): string {
   const iat = Math.floor(Date.now() / 1000);
-  const payload: SessionPayload = { sub: user.id, email: user.email, role: user.role, name: user.name, iat, exp: iat + SESSION_TTL_SECONDS };
+  const payload: SessionPayload = { sub: user.id, email: user.email, role: user.role, name: user.name, jti: randomUUID(), iat, exp: iat + SESSION_TTL_SECONDS };
   const body = `${base64url(JSON.stringify({ alg: "HS256", typ: "JWT" }))}.${base64url(JSON.stringify(payload))}`;
   return `${body}.${sign(body)}`;
 }
@@ -86,11 +90,21 @@ export function readSessionToken(token: string | undefined | null): SessionPaylo
   if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
   try {
     const parsed = JSON.parse(fromBase64url(payload ?? "")) as SessionPayload;
-    if (!parsed.sub || parsed.exp * 1000 < Date.now()) return null;
+    if (typeof parsed.sub !== "string" || !parsed.sub || typeof parsed.jti !== "string" || !parsed.jti ||
+      typeof parsed.exp !== "number" || !Number.isFinite(parsed.exp) || parsed.exp * 1000 <= Date.now()) return null;
     return parsed;
   } catch {
     return null;
   }
+}
+
+export async function revokeSession(session: SessionPayload): Promise<void> {
+  await db.delete(sessionRevocations).where(lte(sessionRevocations.expiresAt, new Date()));
+  await db.insert(sessionRevocations).values({
+    sessionId: session.jti,
+    userId: session.sub,
+    expiresAt: new Date(session.exp * 1000),
+  }).onConflictDoNothing();
 }
 
 export async function setSessionCookie(token: string): Promise<void> {
@@ -106,12 +120,26 @@ export async function setSessionCookie(token: string): Promise<void> {
 
 export async function clearSessionCookie(): Promise<void> {
   const store = await cookies();
-  store.set(SESSION_COOKIE, "", { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 0 });
+  store.set(SESSION_COOKIE, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 0,
+    expires: new Date(0),
+  });
 }
 
 export async function getSession(): Promise<SessionPayload | null> {
   const store = await cookies();
-  return readSessionToken(store.get(SESSION_COOKIE)?.value);
+  const session = readSessionToken(store.get(SESSION_COOKIE)?.value);
+  if (!session) return null;
+  const revoked = await db
+    .select({ sessionId: sessionRevocations.sessionId })
+    .from(sessionRevocations)
+    .where(eq(sessionRevocations.sessionId, session.jti))
+    .limit(1);
+  return revoked.length > 0 ? null : session;
 }
 
 export interface CurrentUser {

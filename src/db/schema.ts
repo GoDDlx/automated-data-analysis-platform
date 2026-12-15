@@ -44,6 +44,18 @@ export const users = pgTable(
   (t) => [uniqueIndex("users_email_unique").on(t.email)],
 );
 
+export const sessionRevocations = pgTable(
+  "session_revocations",
+  {
+    sessionId: text("session_id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("session_revocations_expires_idx").on(t.expiresAt)],
+);
+
 export const datasets = pgTable(
   "datasets",
   {
