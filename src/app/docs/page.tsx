@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeading } from "@/components/shell";
 import { Badge, Button, Card, CardHeader, Explainer, Icon } from "@/components/ui";
+import { DocsPrintButton } from "@/components/docs-print-button";
 
 export const metadata: Metadata = { title: "Project documentation" };
 
@@ -21,8 +22,8 @@ const SECTIONS = [
 export default function DocsPage() {
   return (
     <>
-      <div className="pointer-events-none fixed inset-0 grid-backdrop opacity-[0.35]" aria-hidden="true" />
-      <header className="sticky top-0 z-30 border-b border-line-soft bg-ink-900/85 px-4 py-3 backdrop-blur lg:px-7">
+      <div className="docs-no-print pointer-events-none fixed inset-0 grid-backdrop opacity-[0.35]" aria-hidden="true" />
+      <header className="docs-no-print sticky top-0 z-30 border-b border-line-soft bg-ink-900/85 px-4 py-3 backdrop-blur lg:px-7">
         <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2.5">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-signal to-sky/80 text-ink-950">
@@ -33,11 +34,14 @@ export default function DocsPage() {
               <span className="block text-[10px] uppercase tracking-[0.18em] text-mist-500">Project documentation</span>
             </span>
           </Link>
-          <Link href="/dashboard"><Button size="sm" icon="arrow">Open platform</Button></Link>
+          <div className="flex items-center gap-2">
+            <DocsPrintButton />
+            <Link href="/dashboard"><Button size="sm" icon="arrow">Open platform</Button></Link>
+          </div>
         </div>
       </header>
 
-    <main className="relative mx-auto w-full max-w-[1400px] px-4 py-6 lg:px-7 lg:py-8">
+    <main className="docs-a4-page relative mx-auto w-full max-w-[1400px] px-4 py-6 lg:px-7 lg:py-8">
       <PageHeading
         title="Project documentation"
         description="The full academic deliverable set for the InsightForge Data Analyst Platform — problem analysis through result analysis, including UML diagrams, algorithm pseudocode, the test plan and the performance evaluation."
@@ -598,13 +602,13 @@ J(a,b) ← |a ∩ b| / |a ∪ b| ; flag pair if J ≥ 0.92`} />
           </ul>
         </Card>
 
-        <div className="flex flex-wrap justify-between gap-3 pt-2">
+        <div className="docs-no-print flex flex-wrap justify-between gap-3 pt-2">
           <Link href="/dashboard"><Button variant="outline" icon="gauge">Back to dashboard</Button></Link>
           <Link href="/datasets/upload"><Button icon="upload">Try it on your own data</Button></Link>
         </div>
       </div>
     </main>
-      <footer className="relative border-t border-line-soft px-4 py-5 text-[11px] text-mist-600 lg:px-7">
+      <footer className="docs-no-print relative border-t border-line-soft px-4 py-5 text-[11px] text-mist-600 lg:px-7">
         <div className="mx-auto flex max-w-[1400px] flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
           <span>InsightForge — Final Year Computer Science Project · Automated data analysis platform</span>
           <span className="num">Next.js · PostgreSQL · Drizzle · hand-written analytics engine</span>
@@ -618,7 +622,7 @@ J(a,b) ← |a ∩ b| / |a ∪ b| ; flag pair if J ≥ 0.92`} />
 
 function DocSection({ id, number, title, subtitle, children }: { id: string; number: string; title: string; subtitle: string; children: React.ReactNode }) {
   return (
-    <Card id={id} className="scroll-mt-24">
+    <Card id={id} className="docs-print-section scroll-mt-24">
       <CardHeader
         icon="book"
         title={<span className="flex items-center gap-2"><span className="num rounded-md border border-signal/30 bg-signal/10 px-1.5 py-0.5 text-[11px] text-signal">{number}</span>{title}</span>}

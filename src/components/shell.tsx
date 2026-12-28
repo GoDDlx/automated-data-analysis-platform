@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Badge, Button, Icon, ToastProvider, cn } from "./ui";
 import { api } from "@/lib/client";
@@ -23,7 +23,6 @@ const NAV = [
 
 export function AppShell({ user, children, breadcrumb }: { user: SessionUser; children: ReactNode; breadcrumb?: ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -42,10 +41,8 @@ export function AppShell({ user, children, breadcrumb }: { user: SessionUser; ch
     setBusy(true);
     try {
       await api("/api/auth/logout", { method: "POST" });
-      router.push("/login");
-      router.refresh();
     } finally {
-      setBusy(false);
+      window.location.replace("/login");
     }
   }
 

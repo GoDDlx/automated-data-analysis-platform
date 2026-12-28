@@ -161,7 +161,12 @@ body {
   }
 }
 
-/* ---------- Report printing ---------- */
+@page docs {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+/* ---------- Report and documentation printing ---------- */
 @media print {
   body {
     background: #ffffff !important;
@@ -190,5 +195,59 @@ body {
   .print-page-break {
     break-before: page;
     page-break-before: always;
+  }
+  .docs-no-print {
+    display: none !important;
+  }
+  .docs-a4-page {
+    page: docs;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #10182a !important;
+  }
+  .docs-a4-page *,
+  .docs-a4-page *::before,
+  .docs-a4-page *::after {
+    color: #10182a !important;
+    border-color: #d6dce8 !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  .docs-a4-page .surface {
+    background: #ffffff !important;
+    border: 0.5pt solid #d6dce8 !important;
+    border-radius: 5pt !important;
+  }
+  .docs-a4-page .surface-flat {
+    background: #ffffff !important;
+    border-color: #e2e7ef !important;
+    border-radius: 4pt !important;
+  }
+  .docs-a4-page .docs-print-section {
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+  .docs-a4-page .docs-print-section > :first-child,
+  .docs-a4-page h1,
+  .docs-a4-page h2,
+  .docs-a4-page h3,
+  .docs-a4-page h4 {
+    break-after: avoid-page;
+    page-break-after: avoid;
+  }
+  .docs-a4-page figure,
+  .docs-a4-page pre,
+  .docs-a4-page tr {
+    break-inside: avoid-page;
+    page-break-inside: avoid;
+  }
+  .docs-a4-page p {
+    orphans: 3;
+    widows: 3;
   }
 }

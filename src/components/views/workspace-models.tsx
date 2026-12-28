@@ -321,27 +321,20 @@ function typeTone(kind: string): "signal" | "sky" | "amber" | "violet" | "lime" 
 
 /* ============================================================ ALGORITHMS */
 
-type Task = "regression" | "multiple-regression" | "clustering" | "classification" | "forecast" | "outliers";
+type Task = "regression" | "forecast";
 
 export function AlgorithmsPanel({ datasetId, profiles, runs }: { datasetId: string; profiles: ColumnProfile[]; runs: { id: string; task: string; title: string; metrics: Record<string, unknown>; durationMs: number; createdAt: string }[] }) {
   const toast = useToast();
   const [task, setTask] = useState<Task>("regression");
   const numeric = profiles.filter((p) => p.kind === "numeric").map((p) => p.name);
-  const categorical = profiles.filter((p) => p.kind === "categorical" || p.kind === "boolean").map((p) => p.name);
   const datetime = profiles.find((p) => p.kind === "datetime")?.name;
 
   const [x, setX] = useState(numeric[0] ?? "");
   const [y, setY] = useState(numeric[1] ?? numeric[0] ?? "");
   const [predictX, setPredictX] = useState("");
-  const [features, setFeatures] = useState<string[]>(numeric.slice(0, 3));
-  const [clusterColumns, setClusterColumns] = useState<string[]>(numeric.slice(0, 3));
-  const [k, setK] = useState(3);
-  const [target, setTarget] = useState(categorical[0] ?? "");
   const [forecastColumn, setForecastColumn] = useState(numeric[0] ?? "");
   const [method, setMethod] = useState<"ses" | "holt" | "movingAverage" | "linearTrend">("holt");
   const [horizon, setHorizon] = useState(6);
-  const [outlierColumn, setOutlierColumn] = useState(numeric[0] ?? "");
-  const [outlierMethod, setOutlierMethod] = useState<"iqr" | "zscore" | "mad">("iqr");
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -355,22 +348,10 @@ export function AlgorithmsPanel({ datasetId, profiles, runs }: { datasetId: stri
       body.x = x;
       body.y = y;
       if (predictX.trim() !== "" && Number.isFinite(Number(predictX))) body.predictX = Number(predictX);
-    } else if (task === "multiple-regression") {
-      body.target = y;
-      body.features = features.filter((f) => f !== y);
-    } else if (task === "clustering") {
-      body.columns = clusterColumns;
-      body.k = k;
-    } else if (task === "classification") {
-      body.target = target;
-      body.features = [];
     } else if (task === "forecast") {
       body.column = forecastColumn;
       body.method = method;
       body.horizon = horizon;
-    } else {
-      body.column = outlierColumn;
-      body.outlierMethod = outlierMethod;
     }
     try {
       const payload = await api<typeof result & object>(`/api/datasets/${datasetId}/model`, { method: "POST", body: JSON.stringify(body) });
@@ -383,9 +364,9 @@ export function AlgorithmsPanel({ datasetId, profiles, runs }: { datasetId: stri
     } finally {
       setBusy(false);
     }
-  }, [task, x, y, predictX, features, clusterColumns, k, target, forecastColumn, method, horizon, outlierColumn, outlierMethod, datasetId, toast]);
+  }, [task, x, y, predictX, forecastColumn, method, horizon, datasetId, toast]);
 
-  if (numeric.length === 0 && categorical.length === 0) {
+  if (numeric.length === 0) {
     return <EmptyState icon="brain" title="No analysable columns" description="This dataset has no numeric or categorical columns with enough populated values to model." />;
   }
 
@@ -398,11 +379,7 @@ export function AlgorithmsPanel({ datasetId, profiles, runs }: { datasetId: stri
             <div className="grid grid-cols-2 gap-1.5">
               {([
                 ["regression", "Linear regression"],
-                ["multiple-regression", "Multiple regression"],
-                ["clustering", "k-means clustering"],
-                ["classification", "Naive Bayes"],
                 ["forecast", "Forecasting"],
-                ["outliers", "Outlier audit"],
               ] as [Task, string][]).map(([value, label]) => (
                 <button
                   key={value}
@@ -424,42 +401,6 @@ export function AlgorithmsPanel({ datasetId, profiles, runs }: { datasetId: stri
               </>
             ) : null}
 
-            {task === "multiple-regression" ? (
-              <>
-                <Field label="Response (Y)" required><Select value={y} onChange={(e) => setY(e.target.value)}>{numeric.map((n) => <option key={n} value={n}>{n}</option>)}</Select></Field>
-                <Field label="Predictors" required hint="At least two numeric columns. Collinear predictors inflate the condition number.">
-                  <div className="max-h-44 space-y-1.5 overflow-y-auto rounded-lg border border-line bg-ink-850/60 p-2.5">
-                    {numeric.filter((n) => n !== y).map((n) => (
-                      <Checkbox key={n} label={n} checked={features.includes(n)} onChange={(checked) => setFeatures((current) => (checked ? [...current, n] : current.filter((f) => f !== n)))} />
-                    ))}
-                  </div>
-                </Field>
-              </>
-            ) : null}
-
-            {task === "clustering" ? (
-              <>
-                <Field label="Feature columns" required hint="All features are z-scored before clustering.">
-                  <div className="max-h-44 space-y-1.5 overflow-y-auto rounded-lg border border-line bg-ink-850/60 p-2.5">
-                    {numeric.map((n) => (
-                      <Checkbox key={n} label={n} checked={clusterColumns.includes(n)} onChange={(checked) => setClusterColumns((current) => (checked ? [...current, n] : current.filter((f) => f !== n)))} />
-                    ))}
-                  </div>
-                </Field>
-                <Field label={`Clusters (k = ${k})`} hint="The elbow and silhouette curves below suggest the best k.">
-                  <input type="range" min={2} max={8} value={k} onChange={(e) => setK(Number(e.target.value))} className="w-full accent-[#2fe0c0]" aria-label="Number of clusters" />
-                </Field>
-              </>
-            ) : null}
-
-            {task === "classification" ? (
-              <Field label="Target class column" required hint="A categorical column with 2–20 distinct classes. All other usable columns become features automatically.">
-                <Select value={target} onChange={(e) => setTarget(e.target.value)}>
-                  {categorical.map((n) => <option key={n} value={n}>{n}</option>)}
-                </Select>
-              </Field>
-            ) : null}
-
             {task === "forecast" ? (
               <>
                 <Field label="Series column" required><Select value={forecastColumn} onChange={(e) => setForecastColumn(e.target.value)}>{numeric.map((n) => <option key={n} value={n}>{n}</option>)}</Select></Field>
@@ -473,19 +414,6 @@ export function AlgorithmsPanel({ datasetId, profiles, runs }: { datasetId: stri
                 </Field>
                 <Field label={`Horizon (${horizon} steps ahead)`}>
                   <input type="range" min={1} max={18} value={horizon} onChange={(e) => setHorizon(Number(e.target.value))} className="w-full accent-[#2fe0c0]" aria-label="Forecast horizon" />
-                </Field>
-              </>
-            ) : null}
-
-            {task === "outliers" ? (
-              <>
-                <Field label="Column" required><Select value={outlierColumn} onChange={(e) => setOutlierColumn(e.target.value)}>{numeric.map((n) => <option key={n} value={n}>{n}</option>)}</Select></Field>
-                <Field label="Detector" hint="IQR is distribution-free; MAD is robust; z-score assumes normality.">
-                  <Select value={outlierMethod} onChange={(e) => setOutlierMethod(e.target.value as typeof outlierMethod)}>
-                    <option value="iqr">Tukey IQR fences</option>
-                    <option value="mad">Modified z-score (MAD)</option>
-                    <option value="zscore">Standard z-score</option>
-                  </Select>
                 </Field>
               </>
             ) : null}
@@ -528,11 +456,7 @@ export function AlgorithmsPanel({ datasetId, profiles, runs }: { datasetId: stri
 function labelFor(task: Task): string {
   switch (task) {
     case "regression": return "linear regression";
-    case "multiple-regression": return "multiple regression";
-    case "clustering": return "k-means clustering";
-    case "classification": return "Naive Bayes classifier";
     case "forecast": return "forecast";
-    default: return "outlier audit";
   }
 }
 
@@ -540,16 +464,8 @@ function ResultView({ result }: { result: { task: Task; title: string; metrics: 
   switch (result.task) {
     case "regression":
       return <RegressionResultView result={result.payload as unknown as RegressionResult} title={result.title} durationMs={result.durationMs} />;
-    case "multiple-regression":
-      return <MultipleRegressionView payload={result.payload} title={result.title} durationMs={result.durationMs} />;
-    case "clustering":
-      return <ClusteringResultView result={result.payload as unknown as ClusterResult} title={result.title} durationMs={result.durationMs} />;
-    case "classification":
-      return <ClassificationResultView result={result.payload as unknown as ClassificationResult} title={result.title} durationMs={result.durationMs} />;
     case "forecast":
       return <ForecastResultView result={result.payload as unknown as ForecastResult} title={result.title} durationMs={result.durationMs} />;
-    default:
-      return <OutlierResultView payload={result.payload} title={result.title} durationMs={result.durationMs} />;
   }
 }
 
