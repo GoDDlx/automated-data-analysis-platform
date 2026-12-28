@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Badge, Button, Icon, ToastProvider, cn } from "./ui";
+import { Badge, Button, Icon, Modal, ToastProvider, cn } from "./ui";
 import { api } from "@/lib/client";
 
 export interface SessionUser {
@@ -25,6 +25,8 @@ export function AppShell({ user, children, breadcrumb }: { user: SessionUser; ch
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [logoutPrompt, setLogoutPrompt] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
 
   useEffect(() => setOpen(false), [pathname]);
 
@@ -37,12 +39,20 @@ export function AppShell({ user, children, breadcrumb }: { user: SessionUser; ch
 
   const links = user.role === "admin" ? [...NAV, { href: "/admin", label: "Admin", icon: "shield" as const }, { href: "/profile", label: "Profile", icon: "user" as const }] : [...NAV, { href: "/profile", label: "Profile", icon: "user" as const }];
 
+  function requestLogout() {
+    setLogoutError("");
+    setLogoutPrompt(true);
+  }
+
   async function logout() {
     setBusy(true);
+    setLogoutError("");
     try {
       await api("/api/auth/logout", { method: "POST" });
-    } finally {
       window.location.replace("/login");
+    } catch (error) {
+      setLogoutError(error instanceof Error ? error.message : "Unable to sign out. Please try again.");
+      setBusy(false);
     }
   }
 
@@ -84,7 +94,7 @@ export function AppShell({ user, children, breadcrumb }: { user: SessionUser; ch
                   <p className="truncate text-xs font-semibold text-mist-100">{user.name}</p>
                   <p className="truncate text-[10px] text-mist-500">{user.email}</p>
                 </div>
-                <button onClick={logout} disabled={busy} className="rounded-md p-1.5 text-mist-500 transition-colors hover:bg-white/6 hover:text-rose" aria-label="Sign out" title="Sign out">
+                <button onClick={requestLogout} disabled={busy} className="rounded-md p-1.5 text-mist-500 transition-colors hover:bg-white/6 hover:text-rose" aria-label="Sign out" title="Sign out">
                   <Icon name="logout" className="h-4 w-4" />
                 </button>
               </div>
@@ -113,7 +123,7 @@ export function AppShell({ user, children, breadcrumb }: { user: SessionUser; ch
                   })}
                 </nav>
                 <div className="border-t border-line p-3">
-                  <Button variant="danger" size="sm" className="w-full" icon="logout" onClick={logout} loading={busy}>
+                  <Button variant="danger" size="sm" className="w-full" icon="logout" onClick={requestLogout} loading={busy}>
                     Sign out
                   </Button>
                 </div>
@@ -143,6 +153,24 @@ export function AppShell({ user, children, breadcrumb }: { user: SessionUser; ch
           </div>
         </div>
       </div>
+      <Modal
+        open={logoutPrompt}
+        onClose={() => {
+          if (!busy) setLogoutPrompt(false);
+        }}
+        title="Sign out?"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setLogoutPrompt(false)} disabled={busy}>Cancel</Button>
+            <Button variant="danger" icon="logout" onClick={logout} loading={busy}>Sign out</Button>
+          </>
+        }
+      >
+        <p className="text-sm leading-relaxed text-mist-300">
+          You will be signed out of this device and need to sign in again to access your account.
+        </p>
+        {logoutError ? <p className="mt-3 text-sm text-rose" role="alert">{logoutError}</p> : null}
+      </Modal>
     </ToastProvider>
   );
 }
